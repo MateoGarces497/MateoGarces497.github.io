@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aircraft Pitch Control | Mateo Garces</title>
+  <meta name="description" content="Elevator actuator and pitch-rate sensor models for an aircraft pitch control system.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <nav class="nav container">
+      <a href="../index.html" class="logo">Mateo Garces</a>
+      <ul class="nav-links">
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#projects">Projects</a></li>
+        <li><a href="../index.html#resume">Resume</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container project-page article">
+    <a class="back-link" href="../index.html#projects">&larr; All projects</a>
+
+    <span class="tag">Engineering</span>
+    <h1>Aircraft Pitch Control</h1>
+    <p class="lead">Elevator actuator and pitch-rate sensor models for my group's MAE 3260 System Dynamics project.</p>
+
+    <figure class="figure-hero">
+      <img src="../assets/images/pitch-control-hero.png" alt="Small aircraft pitching nose up, with arrows showing the rotation" width="619" height="323">
+      <figcaption><strong>Figure 1.</strong> Aircraft pitch motion. Image: National Air and Space Museum, Smithsonian Institution.</figcaption>
+    </figure>
+
+    <dl class="meta">
+      <div><dt>Role</dt><dd>Actuator and sensor modeling</dd></div>
+      <div><dt>Course</dt><dd>MAE 3260, Cornell</dd></div>
+      <div><dt>Timeline</dt><dd>Fall 2026</dd></div>
+      <div><dt>Team</dt><dd>4 members</dd></div>
+    </dl>
+
+    <h2>Elevator Actuator and Pitch-Rate Sensor Models</h2>
+<figure class="figure-side">
+<img src="../assets/images/pitch-control-elevator.png" alt="Aircraft tail with the elevator surfaces highlighted" width="402" height="302">
+<figcaption><strong>Figure 2.</strong> The elevator on the horizontal tail of an aircraft.</figcaption>
+</figure>
+<p>In aircraft system dynamics, controllers regulate pitch by adjusting control surfaces, such as the elevator (Figure 2) on the horizontal tail, to keep the plane stable while following the pilot’s commands. Controllers are powerful because they can damp out unwanted oscillation and improve metrics like rise time, overshoot, and settling time. Elevator actuators and pitch-rate sensors are important because they are devices that connect a pitch controller to the aircraft.</p>
+<p><strong>Actuator:</strong> An actuator turns the controller’s command into a physical elevator deflection, and it is this deflection that creates the pitching moment that rotates the aircraft. An actuator, therefore, is the only path from the controller to the aircraft. Actuators respond with a delay, and are limited to how fast and far they can move. It is important that a model considers this, otherwise it overstates a controller’s ability.</p>
+<p><strong>Pitch-rate sensor:</strong> A pitch-rate sensor provides the measurement that the controller actually uses. The CTMS aircraft has a lightly damped short-period mode (damping ratio of about 0.39). A rate gyro supplies the signal, feeding back pitch rate, that adds damping to this mode. It also adds lag and noise that the controller must tolerate.</p>
+<hr>
+<h2 id="actuator-model">1. Actuator Model</h2>
+<p>We model the servo as a first-order lag with position and rate limits:</p>
+<p><span class="equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>a</mi></msub><mover><mi>δ</mi><mo accent="true">̇</mo></mover><mo>+</mo><mi>δ</mi><mo>=</mo><msub><mi>δ</mi><mrow><mi>c</mi><mi>m</mi><mi>d</mi></mrow></msub><mo>,</mo><mspace width="1.0em"></mspace><mspace width="1.0em"></mspace><msub><mi>G</mi><mi>a</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mi>τ</mi><mi>a</mi></msub><mi>s</mi><mo>+</mo><mn>1</mn></mrow></mfrac></mrow></math></span></p>
+<p>A generic F-16 model reports a time constant of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>a</mi></msub><mo>=</mo><mn>0.0495</mn><mspace width="0.167em"></mspace><mtext>s</mtext></mrow></math>, so we use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>a</mi></msub><mo>=</mo><mn>0.05</mn><mspace width="0.167em"></mspace><mtext>s</mtext></mrow></math> (20 rad/s), the value in the state-space model. The actuator also has a ±25° position limit and 60°/s rate limit that we adopt. A step reaches 63.2% of its final value at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>t</mi><mo>=</mo><msub><mi>τ</mi><mi>a</mi></msub></mrow></math> and settles within 2% at about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>4</mn><msub><mi>τ</mi><mi>a</mi></msub><mo>=</mo><mn>0.2</mn><mspace width="0.167em"></mspace><mtext>s</mtext></mrow></math> (0.195 s in our simulation). At the aircraft’s short-period frequency of 0.96 rad/s, the actuator costs 2.7° of phase and negligible gain (Figure 3a), so it is fast relative to the aircraft.</p>
+<p>The limits matter only for large commands, and the linear state-space model omits them. In our step simulation (Figure 3b), a 10° command ramps at 60°/s for 0.117 s, and settling grows from 0.195 s to 0.252 s.</p>
+<hr>
+<h2 id="pitch-rate-sensor-model">2. Pitch-Rate Sensor Model</h2>
+<p>The sensor is a first-order lag on the true pitch rate plus additive white noise. Our source from the University of Michigan scales <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>q</mi></math>, so the true rate is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>56.7</mn><mi>q</mi></mrow></math>. The sensor equations are:</p>
+<p><span class="equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>q</mi><mo accent="true">̇</mo></mover><mi>m</mi></msub><mo>=</mo><mfrac><mn>56.7</mn><msub><mi>τ</mi><mi>s</mi></msub></mfrac><mi>q</mi><mo>−</mo><mfrac><mn>1</mn><msub><mi>τ</mi><mi>s</mi></msub></mfrac><msub><mi>q</mi><mi>m</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mspace width="1.0em"></mspace><msub><mi>y</mi><mi>q</mi></msub><mo>=</mo><msub><mi>q</mi><mi>m</mi></msub><mo>+</mo><mi>n</mi></mrow></math></span></p>
+<p>We use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>s</mi></msub><mo>=</mo><mn>0.015</mn><mspace width="0.167em"></mspace><mtext>s</mtext></mrow></math> (66.7 rad/s), which adds 0.82° of phase at 0.96 rad/s (Figure 3a). The ADXRS646 rate gyro lists a noise density of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>0.01</mn><mspace width="0.167em"></mspace><msup><mi></mi><mo>∘</mo></msup><mi>/</mi><mi>s</mi><mi>/</mi><msqrt><mrow><mtext>Hz</mtext></mrow></msqrt></mrow></math>. At 200 Hz sampling, this gives:</p>
+<p><span class="equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>σ</mi><mo>=</mo><mn>0.01</mn><mo>⋅</mo><msqrt><mn>100</mn></msqrt><mo>=</mo><mn>0.1</mn><mspace width="0.167em"></mspace><msup><mi></mi><mo>∘</mo></msup><mi>/</mi><mi>s</mi><mo>=</mo><mn>1.75</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup><mspace width="0.167em"></mspace><mtext>rad/s</mtext></mrow></math></span></p>
+<p>A band-limited white noise block with sample time <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>T</mi><mi>s</mi></msub><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext>ms</mtext></mrow></math> and power <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>σ</mi><mn>2</mn></msup><msub><mi>T</mi><mi>s</mi></msub><mo>=</mo><mn>1.5</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>8</mn></mrow></msup><mspace width="0.167em"></mspace><msup><mrow><mo stretchy="false" form="prefix">(</mo><mtext>rad/s</mtext><mo stretchy="false" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>⋅</mo><mi>s</mi></mrow></math> reproduces it. We leave out bias and scale-factor error.</p>
+<p>In Figure 3c, the noise is small next to the 8.4 °/s peak response, but its power is essentially flat across the control band, and because it enters after the sensor lag, the lag does not filter it. A high-gain controller would multiply it into the elevator command, so the noise bounds usable controller gain.</p>
+<figure class="figure-wide">
+<a href="../assets/images/pitch-control-response.png"><img src="../assets/images/pitch-control-response.png" alt="Three plots: phase lag versus frequency, elevator step response with and without rate limit, and true versus measured pitch rate" width="2160" height="630"></a>
+<figcaption><strong>Figure 3.</strong> (a) Phase lag of the actuator and sensor models. (b) Actuator response to a 10° elevator step, with and without the rate limit. (c) Pitch rate and sensor output for the same step through the CTMS aircraft.</figcaption>
+</figure>
+<hr>
+<h2 id="integration-with-the-groups-work">3. Integration with the Group’s Work</h2>
+<p><strong>State-space model:</strong> The state-space portion holds our devices as the states <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>δ</mi></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>q</mi><mi>m</mi></msub></math>, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>δ</mi><mrow><mi>c</mi><mi>m</mi><mi>d</mi></mrow></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>n</mi></math> as inputs. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>a</mi></msub><mo>=</mo><mn>0.05</mn><mspace width="0.167em"></mspace><mtext>s</mtext></mrow></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>s</mi></msub><mo>=</mo><mn>0.015</mn><mspace width="0.167em"></mspace><mtext>s</mtext></mrow></math>, their poles sit at −20 and −66.7 and the aircraft poles stay put. We rebuilt the five-state subsystem with the gust off to confirm this. Its <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>δ</mi><mrow><mi>c</mi><mi>m</mi><mi>d</mi></mrow></msub></math>-to-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi></math> transfer function matches Michigan’s times <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>G</mi><mi>a</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow></math> to within <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msup><mn>10</mn><mrow><mo>−</mo><mn>11</mn></mrow></msup></math> (0.07% against the published, rounded coefficients).</p>
+<p><strong>Performance requirements:</strong> The requirements portion tests a 0.2 rad pitch command with no sensor noise and calm air, and limits overshoot to 10%, settling time to 10 s, and steady-state error to 2%. Our devices then add only lag and limits, and the actuator’s worst-case settling of 0.25 s uses 2.5% of the 10 s budget. That portion also estimates that a 10% overshoot limit needs a damping ratio near 0.59. The open-loop short-period mode has 0.39, so by that estimate the controller must add damping, and our pitch-rate signal supplies the feedback.</p>
+<p><strong>Disturbance model:</strong> The gust filter drives <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>α</mi></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>q</mi></math> through its coupling gains and never references <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>δ</mi></math> or <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>q</mi><mi>m</mi></msub></math>. A simulation that combines the gust with sensor noise needs the noise level from Section 2, and the saturation from Section 1 if it includes the limits.</p>
+<p><strong>Sensor limit:</strong> A pitch-rate sensor alone cannot recover <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi></math>, as the observability check in the state-space portion shows. That portion’s <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi></math> output assumes an ideal attitude measurement, so a realistic design needs an attitude sensor or an observer.</p>
+<hr>
+<h2 id="key-takeaways">4. Key Takeaways</h2>
+<p>In our model, both devices are fast relative to the aircraft. The actuator lags by 2.7° at the short-period frequency, and its rate limit changes the response only for large commands. The sensor adds 0.82° of lag, and its noise caps controller gain.</p>
+
+<hr>
+<h2>References</h2>
+<ul>
+<li>University of Michigan, Control Tutorials for MATLAB and Simulink. <a href="https://ctms.engin.umich.edu/CTMS/index.php?example=AircraftPitch&amp;section=SystemModeling" target="_blank" rel="noopener">Aircraft Pitch: System Modeling</a>.</li>
+<li>Nguyen, L. T., et al. (1979). Simulator study of stall/post-stall characteristics of a fighter airplane with relaxed longitudinal static stability. NASA TP-1538. F-16 actuator values as reported in Altunkaya, C. E., et al., <a href="https://arxiv.org/abs/2406.07690" target="_blank" rel="noopener">Active Sidestick Control Integration for Enhanced Aircraft Flight Envelope Protection</a>, arXiv:2406.07690.</li>
+<li>Analog Devices. <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/ADXRS646.pdf" target="_blank" rel="noopener">ADXRS646 Data Sheet</a>.</li>
+<li>Figure 1: National Air and Space Museum, Smithsonian Institution. <a href="https://howthingsfly.si.edu/media/controlling-pitch" target="_blank" rel="noopener">Controlling Pitch</a>, How Things Fly.</li>
+</ul>
+<p><a class="btn btn-primary" href="../assets/files/pitch-control_technical-summary_v7.docx" download>Download the technical summary (.docx)</a></p>
+<p><a class="back-link" href="../index.html#projects">&larr; Back to projects</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><p>&copy; Mateo Garces</p></div>
+  </footer>
+
+</body>
+</html>
