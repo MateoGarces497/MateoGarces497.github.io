@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Torque Wrench Design | Mateo Garces</title>
+  <meta name="description" content="Design of a 600 in-lbf, 3/8 in drive indicating torque wrench using hand calculations, a MATLAB screening script, Granta data and ANSYS FEM.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <nav class="nav container">
+      <a href="../index.html" class="logo">Mateo Garces</a>
+      <ul class="nav-links">
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#projects">Projects</a></li>
+        <li><a href="../index.html#resume">Resume</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="report-layout">
+
+    <nav class="toc" aria-label="Page sections">
+      <p class="toc-label">Contents</p>
+      <a href="#overview">Overview</a>
+      <a href="#hand-calcs">Hand calculations</a>
+      <a href="#script">MATLAB design script</a>
+      <a href="#baseline">Baseline design</a>
+      <a href="#design">Final design</a>
+      <a class="toc-sub" href="#cad">CAD model</a>
+      <a class="toc-sub" href="#material">Material</a>
+      <a class="toc-sub" href="#loads">Loads and BCs</a>
+      <a class="toc-sub" href="#fem">FEM results</a>
+      <a class="toc-sub" href="#cost-env">Weight, cost, environment</a>
+      <a href="#reflection">Reflection</a>
+    </nav>
+
+    <main class="project-page article">
+      <a class="back-link" href="../index.html#projects">&larr; All projects</a>
+
+      <section id="overview">
+        <span class="tag">Engineering</span>
+        <h1>Torque Wrench Design</h1>
+        <p class="lead">A non-ratcheting, 3/8 in drive, horizontally indicating torque wrench rated for 600 in-lbf, designed with hand calculations, a MATLAB screening script, Granta material data and ANSYS finite element analysis.</p>
+
+        <figure class="figure-hero">
+          <img src="../assets/images/torque-wrench_cad-drawing.png" alt="Dimensioned CAD drawing of the final torque wrench: 20 in from drive to load point, 0.55 in wide, 0.26 in thick, with a 0.375 in square drive" width="1605" height="1032">
+          <figcaption><strong>Figure 1.</strong> Final design, dimensioned (inches).</figcaption>
+        </figure>
+
+        <dl class="meta">
+          <div><dt>Course</dt><dd>MAE 3270, Cornell</dd></div>
+          <div><dt>Timeline</dt><dd>Fall 2026</dd></div>
+          <div><dt>Team</dt><dd>With Toby Young</dd></div>
+          <div><dt>Tools</dt><dd>MATLAB, Granta, CAD, ANSYS</dd></div>
+        </dl>
+
+        <div class="stat-strip">
+          <div class="stat"><div class="stat-num">TMZF Ti</div><div class="stat-label">Ti-12Mo-6Zr-2Fe beta titanium</div></div>
+          <div class="stat"><div class="stat-num">20 × 0.55 × 0.26</div><div class="stat-label">L × h × b (in)</div></div>
+          <div class="stat"><div class="stat-num">2.01 in</div><div class="stat-label">Deflection at 600 in-lbf (FEM). Hand: 1.995 in</div></div>
+          <div class="stat"><div class="stat-num">45.8 ksi</div><div class="stat-label">Handle bending stress (hand). FEM peak at drive: 52.2 ksi</div></div>
+          <div class="stat"><div class="stat-num">0.52 lb</div><div class="stat-label">Handle weight</div></div>
+        </div>
+
+        <p>The wrench measures torque through the deflection of its handle, so the design goal is to maximize deflection at the rated torque while the handle survives static loading, crack growth and fatigue. The requirements:</p>
+        <ul>
+          <li>Deflection of at least 1 in at T = 600 in-lbf</li>
+          <li>Safety factor of 2 against yield (ductile) or fracture (brittle)</li>
+          <li>Safety factor of 2 against crack growth from an assumed 0.04 in (1 mm) edge crack</li>
+          <li>Fatigue stress safety factor of 1.5 under fully reversed T = ±600 in-lbf for 10⁵ cycles</li>
+          <li>Low cost, good machinability, low weight, recyclable and corrosion resistant</li>
+        </ul>
+      </section>
+
+      <hr>
+      <section id="hand-calcs">
+        <h2>Hand Calculations: A Worked Example</h2>
+        <p>We model the handle as a cantilever clamped at the drive, with a force P applied a distance L away, so P = T/L. The cross section is a rectangle of width h (in the bending direction) and thickness b. The table applies the same eight formulas to our final design (TMZF titanium) and to the assignment's baseline (M42 steel).</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Quantity</th><th>Formula</th><th>Final design (TMZF)</th><th>Baseline (M42)</th><th>Requirement</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Load at the end</td><td class="num">P = T / L</td><td class="num">600 / 20 = 30.0 lbf</td><td class="num">37.5 lbf</td><td>n/a</td></tr>
+              <tr><td>Second moment of area</td><td class="num">I = b h³ / 12</td><td class="num">0.26 (0.55)³ / 12 = 3.605×10⁻³ in⁴</td><td class="num">3.797×10⁻³ in⁴</td><td>n/a</td></tr>
+              <tr><td>Max normal stress</td><td class="num">σ = Mc / I = 6T / (b h²)</td><td class="num">3600 / (0.26 · 0.3025) = <strong>45.8 ksi</strong></td><td class="num">35.56 ksi</td><td>n/a</td></tr>
+              <tr><td>Load point deflection</td><td class="num">δ = P L³ / (3 E I)</td><td class="num">30 (20)³ / (3 · 11.12×10⁶ · 3.605×10⁻³) = <strong>1.995 in</strong></td><td class="num">0.421 in</td><td>≥ 1.0 in <span class="pass">✓</span></td></tr>
+              <tr><td>Static safety factor</td><td class="num">X<sub>σ</sub> = S<sub>y</sub> / σ</td><td class="num">130.0 / 45.8 = <strong>2.84</strong></td><td class="num">10.4</td><td>≥ 2.0 <span class="pass">✓</span></td></tr>
+              <tr><td>Stress intensity</td><td class="num">K<sub>I</sub> = F σ √(π a)</td><td class="num">1.12 (45.8)(0.3545) = 18.2 ksi√in</td><td class="num">14.1 ksi√in</td><td>n/a</td></tr>
+              <tr><td>Crack growth safety factor</td><td class="num">X<sub>K</sub> = K<sub>IC</sub> / K<sub>I</sub></td><td class="num">80.1 / 18.2 = <strong>4.41</strong></td><td class="num">1.06</td><td>≥ 2.0 <span class="pass">✓</span></td></tr>
+              <tr><td>Fatigue safety factor</td><td class="num">X<sub>S</sub> = S<sub>f</sub> / σ (R = −1)</td><td class="num">69.2 / 45.8 = <strong>1.51</strong></td><td class="num">4.22</td><td>≥ 1.5 <span class="pass">✓</span></td></tr>
+              <tr><td>Weight and cost</td><td class="num">W = ρ b h L, cost = W × price</td><td class="num">0.1805 (0.26)(0.55)(20) = 0.516 lb → $7.84</td><td class="num">1.04 lb → $6.26</td><td>n/a</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="figcaption" style="font-size:0.85rem;color:var(--muted)">Inputs: E = 11.12 Msi, S<sub>y</sub> = 130.0 ksi, S<sub>f</sub> = 69.2 ksi (Granta, 10⁷ cycles), K<sub>IC</sub> = 80.1 ksi√in, F = 1.12, a = 0.04 in, ρ = 0.1805 lb/in³, price = $15.2/lb. The baseline column reproduces the values given in the assignment.</p>
+
+        <h3>Working backwards: sizing the handle</h3>
+        <p>To choose dimensions, we turn each safety factor requirement into a maximum allowable stress. The lowest one governs, and the thinnest handle that keeps σ at that limit is the lightest and most flexible choice.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Limit</th><th>Formula</th><th>TMZF</th></tr></thead>
+            <tbody>
+              <tr><td>Static</td><td class="num">σ<sub>allow</sub> = S<sub>y</sub> / 2</td><td class="num">65.0 ksi</td></tr>
+              <tr><td>Crack growth</td><td class="num">σ<sub>allow</sub> = K<sub>IC</sub> / (2 F √(π a))</td><td class="num">100.9 ksi</td></tr>
+              <tr><td>Fatigue (governs)</td><td class="num">σ<sub>allow</sub> = S<sub>f</sub> / 1.5</td><td class="num"><strong>46.1 ksi</strong></td></tr>
+              <tr><td>Required thickness</td><td class="num">b = 6T / (σ<sub>allow</sub> h²)</td><td class="num">3600 / (46,100 · 0.55²) = 0.258 in → <strong>0.26 in</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Why deflection favors this material.</strong> At the stress limit, deflection becomes δ = 2 σ<sub>allow</sub> L² / (3 E h). Deflection rises with allowable stress and falls with stiffness E and width h. A material with a high strength-to-modulus ratio, like this beta titanium (low E for a high-strength alloy), reaches the 1 in requirement with a shorter, wider handle.
+        </div>
+      </section>
+
+      <hr>
+      <section id="script">
+        <h2>The MATLAB Design Script</h2>
+        <p>Running the calculations above by hand for dozens of materials and hundreds of dimension combinations isn't practical, so we coded the same formulas into a MATLAB script (<code>wrench_screening.m</code>) that screens materials and sizes the handle for each one. It works in four steps.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">STEP 01</div><strong>Validate</strong>The script runs the assignment's baseline (M42, L = 16, h = 0.45, b = 0.5) and compares seven outputs with the given values. All match within 1%, which confirms the formulas before we trust anything else.</div>
+          <div class="step"><div class="step-num">STEP 02</div><strong>Enter Granta data</strong>We enter each candidate in Granta's units (MPa, GPa, kg/m³, USD/kg) and the script converts to psi, inches and pounds. It uses lower bounds for strength and toughness and the upper bound for price.</div>
+          <div class="step"><div class="step-num">STEP 03</div><strong>Size the handle</strong>For every combination of L and h, the script finds the governing σ<sub>allow</sub> and the thinnest b that meets it, then checks all four requirements with the forward formulas.</div>
+          <div class="step"><div class="step-num">STEP 04</div><strong>Score and rank</strong>The script scores passing designs from 1 to 10, keeps the best design for each material and ranks the materials. It reports each failing material with the reason.</div>
+        </div>
+
+        <h3>The core of the script</h3>
+        <p>This block is the hand calculation table, written once and applied to every candidate design at once.</p>
+<pre class="code-block">P = req.T ./ L;                          % load at distance L
+I = b .* h.^3 / 12;                      % second moment of area
+r.sigma = 6*req.T ./ (b .* h.^2);        % max normal stress
+r.defl  = P .* L.^3 ./ (3 * m.E .* I);   % load point deflection
+K = req.F_geom .* r.sigma .* sqrt(pi*req.a);
+r.SF_static = m.sStatic ./ r.sigma;      % static safety factor
+r.SF_K      = m.KIC ./ K;                % crack growth safety factor
+r.SF_fat    = m.sFat ./ r.sigma;         % fatigue safety factor
+r.weight = m.rho .* b .* h .* L;         % lb
+r.cost   = r.weight .* m.cost;           % USD</pre>
+
+        <h3>Design space and scoring</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Setting</th><th>Value</th><th>Reason</th></tr></thead>
+            <tbody>
+              <tr><td>Length L</td><td class="num">8 to 20 in</td><td>Practical wrench length. Longer handles deflect more but weigh more.</td></tr>
+              <tr><td>Width h</td><td class="num">0.5 to 1.0 in</td><td>At least as wide as the 3/8 in drive</td></tr>
+              <tr><td>Thickness b</td><td class="num">0.25 to 1.5 in</td><td>At least 0.25 in thick for a comfortable grip</td></tr>
+              <tr><td>Crack geometry factor F</td><td class="num">1.12</td><td>Reproduces the baseline crack safety factor of 1.06</td></tr>
+              <tr><td>Fatigue strength</td><td class="num">Granta, 10⁷ cycles</td><td>Conservative, since the requirement is 10⁵ cycles</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Score category</th><th>Weight</th><th>0 to 1 sub-score</th></tr></thead>
+            <tbody>
+              <tr><td>Deflection</td><td class="num">0.30</td><td>0 at 1 in, 1 at 2 in or more</td></tr>
+              <tr><td>Machinability</td><td class="num">0.30</td><td>From the Granta rating word (see note)</td></tr>
+              <tr><td>Weight</td><td class="num">0.10</td><td>1 at 1 lb or less, 0 at 3 lb or more</td></tr>
+              <tr><td>Material cost</td><td class="num">0.10</td><td>1 at $2 or less, 0 at $10 or more</td></tr>
+              <tr><td>Corrosion resistance</td><td class="num">0.10</td><td>Granta fresh-water rating</td></tr>
+              <tr><td>Recyclability</td><td class="num">0.10</td><td>1 if recyclable, 0 if not</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.85rem;color:var(--muted)">Overall score = 1 + 9 × Σ (weight × sub-score). We rate machinability from Granta's machining speed, using alloy-family ease of machining as a guide: titanium alloys rate "difficult" and stainless steels "moderate".</p>
+
+        <h3>Screening results</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Material</th><th>Governing limit</th><th>Result</th><th>Score</th><th>Best design (L × h × b, in)</th></tr></thead>
+            <tbody>
+              <tr><td>Ti-12Mo-6Zr-2Fe (TMZF)</td><td>Fatigue</td><td class="pass">PASS</td><td class="num">7.3</td><td class="num">20.0 × 0.55 × 0.26</td></tr>
+              <tr><td>Elgiloy/Phynox Co superalloy</td><td>Fatigue</td><td class="pass">PASS</td><td class="num">4.7</td><td class="num">20.0 × 0.50 × 0.25</td></tr>
+              <tr><td>300M low-alloy steel, Q&amp;T</td><td>Crack growth</td><td class="fail">FAIL</td><td class="num">n/a</td><td>Best deflection 0.99 in (needs 1.0)</td></tr>
+              <tr><td>4140 low-alloy steel, OQ&amp;T</td><td>Fatigue</td><td class="fail">FAIL</td><td class="num">n/a</td><td>Best deflection 0.76 in</td></tr>
+              <tr><td>Custom 450 stainless</td><td>Fatigue</td><td class="fail">FAIL</td><td class="num">n/a</td><td>Best deflection 0.69 in</td></tr>
+              <tr><td>M42 steel (baseline)</td><td>Crack growth</td><td class="fail">FAIL</td><td class="num">n/a</td><td>Best deflection 0.31 in</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>With the width held to at least the 3/8 in drive, only the two low-modulus, high-toughness materials meet the deflection requirement, and TMZF scores highest. The steels fail because their higher stiffness puts 1 in of deflection out of reach inside the allowed length and width.</p>
+        <figure>
+          <img src="../assets/images/torque-wrench_material-scores.png" alt="Bar chart of material scores: TMZF 7.3, Elgiloy 4.7, the four steels score 0" width="1047" height="717" loading="lazy">
+          <figcaption><strong>Figure 2.</strong> Material scores from <code>wrench_screening.m</code>. A score of 0 means the material fails a hard requirement.</figcaption>
+        </figure>
+      </section>
+
+      <hr>
+      <section id="baseline">
+        <h2>Part 1: The Baseline Design</h2>
+        <h3>Results</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Quantity</th><th>Hand calculation</th><th>FEM (ANSYS)</th><th>Difference</th></tr></thead>
+            <tbody>
+              <tr><td>Max normal stress (ksi)</td><td class="num">35.56</td><td class="num">96.2 (peak at the drive)</td><td class="num">+170% at the peak</td></tr>
+              <tr><td>Load point deflection (in)</td><td class="num">0.421</td><td class="num">0.467</td><td class="num">+10.9%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="figure-pair">
+          <figure>
+            <img src="../assets/images/torque-wrench_baseline-fem-stress.png" alt="ANSYS normal stress contour for the baseline M42 wrench, max 96,156 psi, min -81,316 psi" width="1963" height="901" loading="lazy">
+            <figcaption><strong>Figure 3.</strong> Baseline FEM normal stress (psi).</figcaption>
+          </figure>
+          <figure>
+            <img src="../assets/images/torque-wrench_baseline-fem-deformation.png" alt="ANSYS total deformation contour for the baseline M42 wrench, max 0.4667 in" width="1965" height="895" loading="lazy">
+            <figcaption><strong>Figure 4.</strong> Baseline FEM total deformation (in).</figcaption>
+          </figure>
+        </div>
+
+        <h3>Questions</h3>
+        <p class="qa-q">1. How do the FEM and hand-calculated maximum normal stresses compare?</p>
+        <p>They differ significantly. The hand calculation gives 35.56 ksi, while the FEM maximum is 96.2 ksi (with a minimum of −81.3 ksi), about 2.7 times higher. The difference is local. Beam theory assumes uniform bending stress along the handle and no stress concentrations, but in the FEM model the handle meets the drive at a sharp corner, where stress rises sharply. Pure bending would also give equal tension and compression, so the asymmetry in the FEM result shows the peaks come from the junction, not from bending. We did not run a mesh refinement study, so we treat the peak at the drive as a stress singularity from the sharp clamped corner. A singularity is not a physical stress and keeps rising as the mesh gets finer. A probe reading on the final design away from the drive (see <a href="#fem">FEM results</a>) agrees with beam theory to about 3%, which supports using the hand calculation for the handle itself.</p>
+        <p class="qa-q">2. How do the FEM and hand-calculated displacements compare?</p>
+        <p>They agree reasonably well. The FEM load point deflection is 0.467 in against 0.421 in by hand, a 10.9% difference. The hand calculation treats the handle as a cantilever with a perfectly rigid clamp at its root and ignores shear deformation. In the FEM model the drive carries the load and is fixed only over its upper 0.4 in, so the joint between the drive and the handle adds flexibility. The handle is slender (length about 35 times its width), so shear deformation contributes little, and clamp compliance explains most of the difference.</p>
+      </section>
+
+      <hr>
+      <section id="design">
+        <h2>Part 2: The Final Design</h2>
+
+        <h3 id="cad">CAD model</h3>
+        <p>Figure 1 at the top of the page shows the dimensioned drawing. The handle runs 20 in from the drive center to the load point (20.5 in overall), with a 0.55 in by 0.26 in section and a 0.375 in square drive.</p>
+        <figure>
+          <img src="../assets/images/torque-wrench_cad-drive.png" alt="Close-up CAD view of the 3/8 in square drive with rounded edges on top of the handle" width="1300" height="877" loading="lazy">
+          <figcaption><strong>Figure 5.</strong> Drive detail.</figcaption>
+        </figure>
+
+        <h3 id="material">Material and properties</h3>
+        <p>We chose Ti-12Mo-6Zr-2Fe (TMZF), a beta titanium alloy used in orthopaedic implants. It is one of only two candidates that meet the deflection requirement, and it scored highest overall. Elgiloy has a modulus of 28 Msi against 11.1 Msi for TMZF. At the stress limit, deflection scales with σ<sub>allow</sub> / E, so Elgiloy's stiffness penalty (2.5×) outweighs its strength advantage (1.5×), and TMZF comes out about 1.6× ahead for the same handle. Both alloys are difficult to machine, but Elgiloy is also about 1.7 times denser, so its best handle weighs roughly 0.75 lb against 0.52 lb for TMZF. Deflection and weight give TMZF its edge.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Property</th><th>Value used</th></tr></thead>
+            <tbody>
+              <tr><td>Yield strength</td><td class="num">130 ksi (896 MPa), lower bound</td></tr>
+              <tr><td>Fatigue strength</td><td class="num">69.2 ksi at 10⁷ cycles, lower bound</td></tr>
+              <tr><td>Fracture toughness K<sub>IC</sub></td><td class="num">80.1 ksi√in (88.0 MPa√m), lower bound</td></tr>
+              <tr><td>Young's modulus E</td><td class="num">11.1 Msi (76.7 GPa), midpoint</td></tr>
+              <tr><td>Poisson's ratio</td><td class="num">0.33</td></tr>
+              <tr><td>Density</td><td class="num">0.1805 lb/in³</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="loads">Loads and boundary conditions</h3>
+        <figure>
+          <img src="../assets/images/torque-wrench_bc-diagram.png" alt="ANSYS setup: displacement constraint A on the drive and a 30 lbf force B on the handle end" width="2405" height="1015" loading="lazy">
+          <figcaption><strong>Figure 6.</strong> Boundary conditions in ANSYS. A: fixed displacement on the drive. B: 30 lbf force.</figcaption>
+        </figure>
+        <p>We clamp the wrench over the upper 0.4 in of the drive and apply a 30 lbf force (600 in-lbf ÷ 20 in) to the end face of the handle, perpendicular to the width h.</p>
+
+        <h3 id="fem">FEM results</h3>
+        <div class="figure-pair">
+          <figure>
+            <img src="../assets/images/torque-wrench_fem-stress.png" alt="ANSYS normal stress contour for the final design, max 52,191 psi, min -46,343 psi" width="1962" height="841" loading="lazy">
+            <figcaption><strong>Figure 7.</strong> Normal stress at T = 600 in-lbf (psi).</figcaption>
+          </figure>
+          <figure>
+            <img src="../assets/images/torque-wrench_fem-deformation.png" alt="ANSYS total deformation contour for the final design, max 2.0141 in" width="1956" height="833" loading="lazy">
+            <figcaption><strong>Figure 8.</strong> Total deformation at T = 600 in-lbf (in).</figcaption>
+          </figure>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Quantity</th><th>Hand calculation</th><th>FEM</th><th>Requirement</th></tr></thead>
+            <tbody>
+              <tr><td>Max normal stress (ksi)</td><td class="num">45.8</td><td class="num">52.2 tension, −46.3 compression (peak at the drive)</td><td>Fatigue SF ≥ 1.5 needs σ ≤ 46.1</td></tr>
+              <tr><td>Load point deflection (in)</td><td class="num">1.995</td><td class="num">2.014</td><td>≥ 1.0 <span class="pass">✓</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Deflection.</strong> The FEM load point deflection is 2.014 in against 1.995 in by hand, a 1.0% difference. The design clears the 1 in requirement by a wide margin, and the FEM validates the hand calculation. That gives a wrench sensitivity of 2.014 / 600 = 3.36×10⁻³ in of deflection per in-lbf.</p>
+        <p><strong>Stress.</strong> The FEM peaks are 52.2 ksi in tension and −46.3 ksi in compression, both at the junction between the handle and the drive. The compression peak sits within about 1% of the hand calculation (45.8 ksi), while the tension peak runs 14% higher. A probe about 4.9 in from the drive reads 35.7 ksi, 3.3% above the beam theory value of 34.6 ksi at that section, so the hand calculation describes the handle well away from the clamp.</p>
+        <p><strong>Safety factors at the FEM peak.</strong> Taking the 52.2 ksi peak at face value gives a static safety factor of 2.49 and a crack growth safety factor of 3.87, both above the required 2.0, but a fatigue safety factor of 1.33 against the required 1.5. The compression side gives 1.49. The tension peak sits at the sharp corner where the handle meets the clamped drive. We did not run a mesh refinement study, so we treat that peak as a singularity of the idealized corner rather than a converged physical stress. We did not test that assumption, so the fatigue requirement at the junction remains unverified. A fillet at the junction or a thicker handle would reduce the peak.</p>
+
+        <h3 id="cost-env">Weight, cost and environmental factors</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Factor</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Weight (handle)</td><td class="num">0.516 lb</td></tr>
+              <tr><td>Material cost</td><td class="num">$7.84 (0.516 lb at $15.2/lb)</td></tr>
+              <tr><td>Recyclable</td><td>Yes</td></tr>
+              <tr><td>Corrosion resistance (fresh water)</td><td>Excellent</td></tr>
+              <tr><td>Machinability</td><td>Poor: machining speed of 50 sfm. Titanium alloys are difficult to machine.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Material cost is not part cost.</strong> Titanium machines slowly, so machining time would likely cost more than the $7.84 of raw material. Cheaper steels fail the deflection requirement with this geometry, so we accept this trade-off.
+        </div>
+      </section>
+
+      <hr>
+      <section id="reflection">
+        <h2>Part 3: Reflection</h2>
+        <p class="qa-q">1. What other environmental, economic, safety or aesthetic factors would you consider in a design that you were going to manufacture and sell?</p>
+        <p>If I were going to manufacture and sell a wrench, I'd first figure out the quantity I aim to produce, because it drives my supplier and machinery decisions. Minimizing scrap is also essential because it cuts both cost and environmental impact. For example, I would design the wrench to maximize how many fit on one titanium block, or reuse the titanium scrap and chips. For safety, I'd eliminate any sharp corners a user could cut themselves on and design an ergonomic handle. A rubber grip would improve comfort and add a guard against the unlikely case of electrocution.</p>
+        <p class="qa-q">2. What additional information, knowledge and skills would you need to acquire to fully design, cost and manufacture such a torque wrench?</p>
+        <p>I'd seek out the specific machinery needed to cut and work with titanium. On the business side, I'd want to understand current wrench demand to set my supply, and learn the titanium supplier landscape to find the right supplier. To make the wrench properly, I'd need to be comfortable on the necessary machines, such as a CNC mill and belt grinder, and skilled at chamfering sharp corners, among other machining skills. I'd also learn the safety procedures specific to titanium, since it differs from materials I've used before, such as aluminum. For example, titanium dust is combustible and burns violently.</p>
+        <p class="qa-q">3. Beyond Google searching and AI queries, and if your job depended on it, how would you go about acquiring the requisite knowledge and skills and where might you find needed information?</p>
+        <p>I'd start with the resources at Cornell, such as professors and peers. I'd learn from a machine shop expert and earn the red, green and blue apron certifications for full machine shop access. To source the right titanium alloy, I'd contact its maker, which Granta lists, to find out where to buy it in bulk.</p>
+        <p class="qa-q">4. Why do you think that lifelong learning is essential for engineers? How do you envision yourself approaching continuous learning throughout your career?</p>
+        <p>Engineers constantly create new solutions, so they have to keep learning. As technology, materials, manufacturing processes and environmental standards change, engineers must adapt and build knowledge to meet new challenges. An engineer who stops learning risks keeping outdated processes and missing better solutions. In my career, I'll keep using my peers as resources and learn from how they work. I'm naturally curious, and as I make my own methods and processes more efficient, I'll keep finding new ways of doing things. Asking questions is the simplest way to keep learning.</p>
+      </section>
+
+      <p><a class="back-link" href="../index.html#projects">&larr; Back to projects</a></p>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container"><p>&copy; Mateo Garces</p></div>
+  </footer>
+
+  <script>
+    // Highlight the contents link for the section currently in view
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+      var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+      function update() {
+        var current = 0;
+        for (var i = 0; i < targets.length; i++) {
+          if (targets[i] && targets[i].getBoundingClientRect().top < 140) { current = i; }
+        }
+        links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+    })();
+  </script>
+
+</body>
+</html>
