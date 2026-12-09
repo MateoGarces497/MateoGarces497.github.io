@@ -146,9 +146,12 @@ h2 { font-size: 1.8rem; }
 }
 
 /* ---------- Report pages with a sticky side contents nav ---------- */
-.report-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3rem; align-items: start; width: min(1120px, 100% - 2rem); margin-inline: auto; }
-.report-layout .article { max-width: 820px; }
-.toc { position: sticky; top: 88px; padding-top: 3.25rem; font-size: 0.9rem; line-height: 1.4; max-height: calc(100vh - 100px); overflow-y: auto; }
+/* Three columns: the middle one holds the content and stays centered on the page;
+   the contents nav sits in the left gutter and sticks while you scroll. */
+.report-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 820px) minmax(0, 1fr); column-gap: 2.5rem; padding-inline: 1rem; align-items: start; }
+.report-layout > .toc { grid-column: 1; justify-self: end; width: 210px; }
+.report-layout > .report-main { grid-column: 2; max-width: 820px; width: 100%; margin: 0; }
+.toc { position: sticky; top: 88px; align-self: start; padding-top: 3.25rem; font-size: 0.9rem; line-height: 1.4; max-height: calc(100vh - 100px); overflow-y: auto; }
 .toc-label { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; color: var(--muted); margin: 0 0 0.6rem; }
 .toc a { display: block; padding: 0.35rem 0 0.35rem 0.8rem; color: var(--muted); text-decoration: none; border-left: 2px solid var(--border); }
 .toc a:hover { color: var(--text); border-left-color: var(--muted); }
@@ -161,16 +164,27 @@ h2 { font-size: 1.8rem; }
 .stat-num { font-size: 1.35rem; font-weight: 700; color: var(--accent); line-height: 1.15; }
 .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; line-height: 1.35; }
 
-.table-wrap { overflow-x: auto; margin: 1rem 0 1.25rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; line-height: 1.5; }
-.data-table th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--surface); border-bottom: 2px solid var(--border); padding: 0.55rem 0.7rem; white-space: nowrap; }
-.data-table td { border-bottom: 1px solid var(--border); padding: 0.55rem 0.7rem; vertical-align: top; }
-.data-table .num { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 0.83rem; }
+.data-table th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: color-mix(in srgb, var(--border) 45%, var(--surface)); border-bottom: 2px solid var(--border); padding: 0.6rem 0.75rem; white-space: nowrap; }
+.data-table td { border-bottom: 1px solid var(--border); padding: 0.6rem 0.75rem; vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--border) 18%, var(--surface)); }
+.data-table tr.row-highlight td { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.data-table math { font-size: 1.05em; }
+.table-note { font-size: 0.85rem; color: var(--muted); }
 .pass { color: #2f7d32; font-weight: 600; }
 .fail { color: var(--accent); font-weight: 600; }
 @media (prefers-color-scheme: dark) { .pass { color: #6cc070; } }
 
-.callout { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 0.9rem 1.15rem; margin: 1.25rem 0; font-size: 0.95rem; }
+.callout { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 1rem 1.25rem; margin: 1.5rem 0; font-size: 0.97rem; }
+.callout p { margin: 0.4rem 0; }
+.callout ul { margin: 0.4rem 0; padding-left: 1.3rem; }
+.callout-title { font-weight: 700; margin-top: 0 !important; }
+.callout-warn { border-left-color: #c8891a; background: color-mix(in srgb, #c8891a 7%, var(--surface)); }
+.qa-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1rem 0; }
+.qa-box p { margin: 0.4rem 0; }
+.qa-q { font-weight: 600; margin-top: 0 !important; }
 .code-block { background: #1e1e1c; color: #ecebe4; border-radius: var(--radius); padding: 1rem 1.25rem; font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; margin: 1rem 0; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin: 1rem 0 1.5rem; }
 .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; font-size: 0.9rem; }
@@ -179,12 +193,23 @@ h2 { font-size: 1.8rem; }
 .figure-pair { display: grid; grid-template-columns: 1fr; gap: 1.25rem; margin: 1.5rem 0; }
 .figure-pair figure { margin: 0 !important; }
 .figure-pair img, .article figure img { width: 100%; border: 1px solid var(--border); }
-.qa-q { font-weight: 600; margin-bottom: 0.3rem; }
+.equation math { font-size: 1.1em; }
 
+/* Narrower screens: nav and content side by side, centered as a pair */
+@media (max-width: 1320px) {
+  .report-layout { grid-template-columns: 200px minmax(0, 820px); justify-content: center; }
+  .report-layout > .toc { justify-self: stretch; width: auto; }
+}
+/* Phones and small tablets: hide the nav, content full width */
 @media (max-width: 900px) {
-  .report-layout { display: block; width: auto; }
+  .report-layout { display: block; padding-inline: 0; }
+  .report-layout > .report-main { width: min(var(--max), 100% - 2rem); margin-inline: auto; }
   .toc { display: none; }
 }
+
+/* PDF preview on project pages */
+.pdf-viewer { width: 100%; height: 820px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 1rem 0; }
+@media (max-width: 640px) { .pdf-viewer { height: 520px; } }
 
 /* ---------- Footer ---------- */
 .site-footer { border-top: 1px solid var(--border); padding: 2rem 0; color: var(--muted); font-size: 0.9rem; }
